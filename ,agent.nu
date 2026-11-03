@@ -55,7 +55,7 @@ def "main run" [] {
 
   assert ($bucket != null)
 
-  let tmpdir = mktemp --directory agent.XXXXXXXXXX
+  let tmpdir = mktemp --directory /tmp/agent.XXXXXXXXXX
 
   (mkdir
     ($home)/.config/agent/($bucket)/maki
