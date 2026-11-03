@@ -86,6 +86,7 @@ def "main run" [] {
     --volume ($home)/.cargo:($home)/.cargo
     --volume ($home)/.local/share/pnpm/store:($home)/.local/share/pnpm/store
     --volume ($home)/.config/pnpm:($home)/.config/pnpm:ro
+    --volume ($home)/.cache/fontconfig:($home)/.cache/fontconfig
     --volume ($env.XDG_RUNTIME_DIR)/agent/($bucket):/run/user/(id --user)
     --volume /nix/store:/nix/store:ro
     --volume /run/current-system:/run/current-system:ro
@@ -96,6 +97,8 @@ def "main run" [] {
     --volume /etc/nsswitch.conf:/etc/nsswitch.conf:ro
     --volume /etc/ssl/certs:/etc/ssl/certs:ro
     --volume /etc/static/ssl/certs:/etc/static/ssl/certs:ro
+    --volume /etc/fonts:/etc/fonts:ro
+    --volume /etc/static/fonts:/etc/static/fonts:ro
     --volume ($tmpdir):/tmp
     --volume ($path):($path)
     --env SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
