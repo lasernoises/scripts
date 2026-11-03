@@ -69,6 +69,8 @@ def "main run" [] {
     --interactive
     --tty
     --runtime krun
+    --annotation krun.cpus=4
+    --annotation krun.ram_mib=8192
     --userns=keep-id:uid=(id --user),gid=(id --group)
     --volume ($home)/.config/agent/($bucket)/maki:($home)/.config/maki
     --volume ($home)/.local/state/agent/($bucket)/maki:($home)/.local/state/maki
