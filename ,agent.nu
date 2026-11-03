@@ -55,6 +55,8 @@ def "main run" [] {
 
   assert ($bucket != null)
 
+  let tmpdir = mktemp --directory agent.XXXXXXXXXX
+
   (mkdir
     ($home)/.config/agent/($bucket)/maki
     ($home)/.cache/agent/($bucket)/maki
@@ -62,6 +64,7 @@ def "main run" [] {
     ($home)/.local/logs/agent/($bucket)/maki
     ($home)/.local/share/agent/($bucket)/maki
     ($home)/.local/state/agent/($bucket)/workspaces
+    ($env.XDG_RUNTIME_DIR)/agent/($bucket)
   )
 
   (podman run
@@ -81,6 +84,9 @@ def "main run" [] {
     --volume ($home)/.local/state/agent/($bucket)/workspaces:($home)/.local/state/agent/($bucket)/workspaces
     --volume ($home)/.rustup:($home)/.rustup:ro
     --volume ($home)/.cargo:($home)/.cargo
+    --volume ($home)/.local/share/pnpm/store:($home)/.local/share/pnpm/store
+    --volume ($home)/.config/pnpm:($home)/.config/pnpm:ro
+    --volume ($env.XDG_RUNTIME_DIR)/agent/($bucket):/run/user/(id --user)
     --volume /nix/store:/nix/store:ro
     --volume /run/current-system:/run/current-system:ro
     --volume /bin/sh:/bin/sh:ro
@@ -90,9 +96,12 @@ def "main run" [] {
     --volume /etc/nsswitch.conf:/etc/nsswitch.conf:ro
     --volume /etc/ssl/certs:/etc/ssl/certs:ro
     --volume /etc/static/ssl/certs:/etc/static/ssl/certs:ro
+    --volume ($tmpdir):/tmp
     --volume ($path):($path)
     --env SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
     --env NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    # TODO: Share pnpm store locks
+    --env XDG_RUNTIME_DIR=/run/user/(id --user)
     ...($env_vars | get $bucket | items {|key, value| [--env ($key)=($value)]} | flatten)
     --workdir $path
     --user (id --user):(id --group)
