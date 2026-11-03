@@ -1,0 +1,23 @@
+FROM archlinux:latest
+
+RUN pacman --sync --refresh --sysupgrade --noconfirm
+
+RUN pacman --noconfirm --sync curl jq rust git jujutsu nushell nodejs npm pnpm python3
+
+RUN useradd --create-home flo
+
+USER flo
+WORKDIR /home/flo
+
+RUN mkdir --parents /home/flo/.config
+RUN mkdir --parents /home/flo/.local/bin
+
+RUN curl -fsSL https://t3.codes/install.sh | sh
+
+RUN curl -fsSL https://maki.sh/install.sh | MAKI_INSTALL_DIR="/home/flo/.local/bin" sh
+
+ENV PATH="/home/flo/.local/bin:${PATH}"
+
+EXPOSE 80
+
+ENTRYPOINT ["maki"]

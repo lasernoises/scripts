@@ -1,7 +1,7 @@
 FROM alpine:latest
 
 # base stuff
-RUN apk add --no-cache curl bash jq libc++ libstdc++ libgcc
+RUN apk add --no-cache tar curl bash jq libc++ libstdc++ libgcc
 
 # all other packages I want inside the containers
 RUN apk add --no-cache rust cargo git jujutsu ripgrep nushell nodejs npm pnpm python3 py3-pip
@@ -15,6 +15,8 @@ WORKDIR /home/maki
 
 RUN mkdir --parents /home/maki/.config
 RUN mkdir --parents /home/maki/.local/bin
+
+# RUN curl -fsSL https://t3.codes/install.sh | sh
 
 RUN curl -fsSL https://maki.sh/install.sh | MAKI_INSTALL_DIR="/home/maki/.local/bin" sh
 

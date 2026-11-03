@@ -15,12 +15,12 @@ def run_agent [path: string, other_dirs: list<string>] {
     --rm
     --interactive
     --tty
-    --volume ($nu.home-dir)/.config/maki:/home/maki/.config/maki
-    --volume ($nu.home-dir)/.cache/maki:/home/maki/.cache/maki
-    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.config/jj:/home/maki/.config/jj
-    --volume ($nu.home-dir)/.config/agent/jj:/home/maki/.config/jj/config.toml
-    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.local/state/maki:/home/maki/.local/state/maki
-    --volume ($nu.home-dir)/.local/state/maki/auth:/home/maki/.local/state/maki/auth
+    --volume ($nu.home-dir)/.config/maki:/home/flo/.config/maki
+    --volume ($nu.home-dir)/.cache/maki:/home/flo/.cache/maki
+    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.config/jj:/home/flo/.config/jj
+    --volume ($nu.home-dir)/.config/agent/jj:/home/flo/.config/jj/config.toml
+    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.local/state/maki:/home/flo/.local/state/maki
+    --volume ($nu.home-dir)/.local/state/maki/auth:/home/flo/.local/state/maki/auth
     ...($other_dirs | each --flatten {|dir|
       let dir = $dir | path expand --strict
       [--volume ($dir):($dir)]
@@ -31,12 +31,12 @@ def run_agent [path: string, other_dirs: list<string>] {
     --env PURPUR_OUTLINE_API_KEY=($secrets.PURPUR_OUTLINE_API_KEY)
     --workdir $path
     --user (id --user):(id --group)
-    localhost/maki)
+    localhost/t3code)
 }
 
 def "main update" [--cache] {
-  open --raw ($env.FILE_PWD + '/assets/Dockerfile.maki')
-    | docker build --pull ...(if $cache {[]} else {[--no-cache]}) --tag localhost/maki -
+  open --raw ($env.FILE_PWD + '/assets/Dockerfile.t3code')
+    | docker build --pull ...(if $cache {[]} else {[--no-cache]}) --tag localhost/t3code -
 }
 
 def check_path [path: string] {
