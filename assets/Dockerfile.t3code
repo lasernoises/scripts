@@ -2,7 +2,7 @@ FROM archlinux:latest
 
 RUN pacman --sync --refresh --sysupgrade --noconfirm
 
-RUN pacman --noconfirm --sync curl jq rust git jujutsu nushell nodejs npm pnpm python3
+RUN pacman --noconfirm --sync curl jq rust git jujutsu nushell nodejs npm pnpm python3 chromium
 
 RUN useradd --create-home flo
 
