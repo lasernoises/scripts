@@ -3,7 +3,7 @@
 use std assert
 use secrets.nu
 
-def run_agent [path: string] {
+def run_agent [path: string, other_dirs: list<string>] {
   let relative_path = $path | path relative-to $nu.home-dir
 
   # This will blow up in our face if we ever allow running agents in arbirary directories because of
@@ -21,8 +21,13 @@ def run_agent [path: string] {
     --volume ($nu.home-dir)/.config/agent/jj:/home/maki/.config/jj/config.toml
     --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.local/state/maki:/home/maki/.local/state/maki
     --volume ($nu.home-dir)/.local/state/maki/auth:/home/maki/.local/state/maki/auth
+    ...($other_dirs | each --flatten {|dir|
+      let dir = $dir | path expand --strict
+      [--volume ($dir):($dir)]
+    })
     --volume ($path):($path)
     --env ANTHROPIC_API_KEY=($secrets.ANTHROPIC_API_KEY)
+    --env OPENROUTER_API_KEY=($secrets.OPENROUTER_API_KEY)
     --env PURPUR_OUTLINE_API_KEY=($secrets.PURPUR_OUTLINE_API_KEY)
     --workdir $path
     --user (id --user):(id --group)
@@ -34,16 +39,30 @@ def "main update" [--cache] {
     | docker build --pull ...(if $cache {[]} else {[--no-cache]}) --tag localhost/maki -
 }
 
-def "main run" [] {
-  let parent_dir = pwd | path parse | get parent
+def check_path [path: string] {
+  let parent_dir = $path | path parse | get parent
 
   assert (
     ($parent_dir | str starts-with $'($nu.home-dir)/Projects') or
     ($parent_dir | str starts-with $'($nu.home-dir)/clones') or
     ($parent_dir | str starts-with $'($nu.home-dir)/purpur/projects')
   )
+}
 
-  run_agent (pwd)
+def "main run" [...other_dirs: string] {
+  let pwd = pwd
+
+  check_path $pwd
+
+  let other_dirs = $other_dirs | each {|dir|
+    let dir = $dir | path expand --strict
+    check_path $dir
+    $dir
+  }
+
+  # print $with
+
+  run_agent (pwd) $other_dirs
 }
 
 def "main" [] {
