@@ -55,7 +55,7 @@ def "main run" [] {
 
   assert ($bucket != null)
 
-  let tmpdir = mktemp --directory /tmp/agent.XXXXXXXXXX
+  let tmpdir = mktemp --tmpdir --directory agent.XXXXXXXXXX
 
   (mkdir
     ($home)/.config/agent/($bucket)/maki
@@ -114,6 +114,8 @@ def "main run" [] {
     --rootfs ($env.FILE_PWD)/assets/rootfs
     maki
   )
+
+  rm --recursive $tmpdir
 }
 
 def "main" [] {
