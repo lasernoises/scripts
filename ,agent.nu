@@ -61,6 +61,7 @@ def "main run" [] {
     ($home)/.local/state/agent/($bucket)/maki
     ($home)/.local/logs/agent/($bucket)/maki
     ($home)/.local/share/agent/($bucket)/maki
+    ($home)/.local/state/agent/($bucket)/workspaces
   )
 
   (podman run
@@ -75,6 +76,7 @@ def "main run" [] {
     --volume ($home)/.cache/agent/($bucket)/maki:($home)/.cache/maki
     --volume ($home)/.local/share/agent/($bucket)/maki:($home)/.local/share/maki
     --volume ($home)/.local/logs/agent/($bucket)/maki:($home)/.local/logs/maki
+    --volume ($home)/.local/state/agent/($bucket)/workspaces:($home)/.local/state/agent/($bucket)/workspaces
     --volume ($home)/.rustup:($home)/.rustup:ro
     --volume ($home)/.cargo:($home)/.cargo
     --volume /nix/store:/nix/store:ro
