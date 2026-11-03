@@ -3,67 +3,101 @@
 use std assert
 use secrets.nu
 
-def run_agent [path: string, other_dirs: list<string>] {
-  let relative_path = $path | path relative-to $nu.home-dir
+let folders = {
+  purpur: [
+    purpur/projects
+  ]
+  private: [
+    Projects
+    clones
+  ]
+}
 
-  # This will blow up in our face if we ever allow running agents in arbirary directories because of
-  # nesting.
-  mkdir ($nu.home-dir)/.local/state/agent/($relative_path)/.local/state/maki
-  mkdir ($nu.home-dir)/.local/state/agent/($relative_path)/.config/jj
+let env_vars = {
+  purpur: {
+    PURPUR_OUTLINE_API_KEY: $secrets.PURPUR_OUTLINE_API_KEY,
+  },
+  private: {
+    ANTHROPIC_API_KEY: $secrets.ANTHROPIC_API_KEY,
+    OPENROUTER_API_KEY: $secrets.OPENROUTER_API_KEY,
+    RETRODIFFUSION_API_KEY: $secrets.RETRODIFFUSION_API_KEY,
+  }
+}
 
-  (docker run
+def "main update" [] {
+  rm --recursive ($env.FILE_PWD)/assets/rootfs
+  mkdir ($env.FILE_PWD)/assets/rootfs/bin
+
+  (gh 
+    --repo tontinton/maki release download
+    --pattern maki-v*-x86_64-unknown-linux-musl.tar.gz
+    --output ($env.FILE_PWD)/assets/maki.tar.gz
+    --clobber)
+
+  (tar
+    --directory ($env.FILE_PWD)/assets/rootfs/bin
+    --wildcards --gzip --extract 'maki'
+    --file ($env.FILE_PWD)/assets/maki.tar.gz)
+}
+
+def "main run" [] {
+  let path = pwd
+  let home = $nu.home-dir
+
+  mut bucket: oneof<string,nothing> = null;
+
+  for entry in ($folders | items {|k, v| $v | each {|path| {bucket: $k, path: $path}}} | flatten) {
+    if (($path | path expand) + '/' | str starts-with ($home)/($entry.path)) {
+      $bucket = $entry.bucket
+      break;
+    }
+  }
+
+  assert ($bucket != null)
+
+  (mkdir
+    ($home)/.config/agent/($bucket)/maki
+    ($home)/.cache/agent/($bucket)/maki
+    ($home)/.local/state/agent/($bucket)/maki
+    ($home)/.local/logs/agent/($bucket)/maki
+    ($home)/.local/share/agent/($bucket)/maki
+  )
+
+  (podman run
     --rm
     --interactive
     --tty
-    --volume ($nu.home-dir)/.config/maki:/home/flo/.config/maki
-    --volume ($nu.home-dir)/.cache/maki:/home/flo/.cache/maki
-    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.config/jj:/home/flo/.config/jj
-    --volume ($nu.home-dir)/.config/agent/jj:/home/flo/.config/jj/config.toml
-    --volume ($nu.home-dir)/.local/state/agent/($relative_path)/.local/state/maki:/home/flo/.local/state/maki
-    --volume ($nu.home-dir)/.local/state/maki/auth:/home/flo/.local/state/maki/auth
-    ...($other_dirs | each --flatten {|dir|
-      let dir = $dir | path expand --strict
-      [--volume ($dir):($dir)]
-    })
+    --runtime krun
+    --userns=keep-id:uid=(id --user),gid=(id --group)
+    --volume ($home)/.config/agent/($bucket)/maki:($home)/.config/maki
+    --volume ($home)/.local/state/agent/($bucket)/maki:($home)/.local/state/maki
+    --volume ($home)/.config/agent/jj:/home/flo/.config/jj:ro
+    --volume ($home)/.cache/agent/($bucket)/maki:($home)/.cache/maki
+    --volume ($home)/.local/share/agent/($bucket)/maki:($home)/.local/share/maki
+    --volume ($home)/.local/logs/agent/($bucket)/maki:($home)/.local/logs/maki
+    --volume ($home)/.rustup:($home)/.rustup:ro
+    --volume ($home)/.cargo:($home)/.cargo
+    --volume /nix/store:/nix/store:ro
+    --volume /run/current-system:/run/current-system:ro
+    --volume /bin/sh:/bin/sh:ro
+    --volume /usr/bin/env:/usr/bin/env:ro
+    --volume /etc/passwd:/etc/passwd:ro
+    --volume /etc/group:/etc/group:ro
+    --volume /etc/nsswitch.conf:/etc/nsswitch.conf:ro
+    --volume /etc/ssl/certs:/etc/ssl/certs:ro
+    --volume /etc/static/ssl/certs:/etc/static/ssl/certs:ro
     --volume ($path):($path)
-    --env ANTHROPIC_API_KEY=($secrets.ANTHROPIC_API_KEY)
-    --env OPENROUTER_API_KEY=($secrets.OPENROUTER_API_KEY)
-    --env PURPUR_OUTLINE_API_KEY=($secrets.PURPUR_OUTLINE_API_KEY)
-    --env RETRODIFFUSION_API_KEY=($secrets.RETRODIFFUSION_API_KEY)
+    --env SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    --env NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    ...($env_vars | get $bucket | items {|key, value| [--env ($key)=($value)]} | flatten)
     --workdir $path
     --user (id --user):(id --group)
-    localhost/t3code)
-}
-
-def "main update" [--cache] {
-  open --raw ($env.FILE_PWD + '/assets/Dockerfile.t3code')
-    | docker build --pull ...(if $cache {[]} else {[--no-cache]}) --tag localhost/t3code -
-}
-
-def check_path [path: string] {
-  let parent_dir = $path | path parse | get parent
-
-  assert (
-    ($parent_dir | str starts-with $'($nu.home-dir)/Projects') or
-    ($parent_dir | str starts-with $'($nu.home-dir)/clones') or
-    ($parent_dir | str starts-with $'($nu.home-dir)/purpur/projects')
+    --env PATH=/run/current-system/sw/bin:/bin
+    --env HOME=/home/flo
+    --read-only
+    --rootfs ($env.FILE_PWD)/assets/rootfs
+    maki
   )
-}
-
-def "main run" [...other_dirs: string] {
-  let pwd = pwd
-
-  check_path $pwd
-
-  let other_dirs = $other_dirs | each {|dir|
-    let dir = $dir | path expand --strict
-    check_path $dir
-    $dir
-  }
-
-  # print $with
-
-  run_agent (pwd) $other_dirs
 }
 
 def "main" [] {
