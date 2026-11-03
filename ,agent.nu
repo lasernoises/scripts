@@ -29,6 +29,7 @@ def run_agent [path: string, other_dirs: list<string>] {
     --env ANTHROPIC_API_KEY=($secrets.ANTHROPIC_API_KEY)
     --env OPENROUTER_API_KEY=($secrets.OPENROUTER_API_KEY)
     --env PURPUR_OUTLINE_API_KEY=($secrets.PURPUR_OUTLINE_API_KEY)
+    --env RETRODIFFUSION_API_KEY=($secrets.RETRODIFFUSION_API_KEY)
     --workdir $path
     --user (id --user):(id --group)
     localhost/t3code)
