@@ -56,6 +56,7 @@ def "main run" [] {
   assert ($bucket != null)
 
   let tmpdir = mktemp --tmpdir --directory agent.XXXXXXXXXX
+  let runtime_dir = mktemp --tmpdir --directory agent.runtime.XXXXXXXXXX
 
   (mkdir
     ($home)/.config/agent/($bucket)/maki
@@ -64,7 +65,6 @@ def "main run" [] {
     ($home)/.local/logs/agent/($bucket)/maki
     ($home)/.local/share/agent/($bucket)/maki
     ($home)/.local/state/agent/($bucket)/workspaces
-    ($env.XDG_RUNTIME_DIR)/agent/($bucket)
   )
 
   (podman run
@@ -87,7 +87,7 @@ def "main run" [] {
     --volume ($home)/.local/share/pnpm/store:($home)/.local/share/pnpm/store
     --volume ($home)/.config/pnpm:($home)/.config/pnpm:ro
     --volume ($home)/.cache/fontconfig:($home)/.cache/fontconfig
-    --volume ($env.XDG_RUNTIME_DIR)/agent/($bucket):/run/user/(id --user)
+    --volume ($runtime_dir):/run/user/(id --user)
     --volume /nix/store:/nix/store:ro
     --volume /run/current-system:/run/current-system:ro
     --volume /bin/sh:/bin/sh:ro
@@ -116,6 +116,7 @@ def "main run" [] {
   )
 
   rm --recursive $tmpdir
+  rm --recursive $runtime_dir
 }
 
 def "main" [] {
