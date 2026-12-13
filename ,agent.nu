@@ -40,7 +40,7 @@ def "main update" [] {
     --file ($env.FILE_PWD)/assets/maki.tar.gz)
 }
 
-def "main run" [] {
+def "main run" [--pass-env: string] {
   let path = pwd
   let home = $nu.home-dir
 
@@ -91,6 +91,7 @@ def "main run" [] {
     --volume /nix/store:/nix/store:ro
     --volume /run/current-system:/run/current-system:ro
     --volume /bin/sh:/bin/sh:ro
+    --volume ($env.FILE_PWD)/assets/agent/doppler:/bin/doppler:ro
     --volume /usr/bin/env:/usr/bin/env:ro
     --volume /etc/passwd:/etc/passwd:ro
     --volume /etc/group:/etc/group:ro
@@ -106,9 +107,12 @@ def "main run" [] {
     # TODO: Share pnpm store locks
     --env XDG_RUNTIME_DIR=/run/user/(id --user)
     ...($env_vars | get $bucket | items {|key, value| [--env ($key)=($value)]} | flatten)
+    ...(if $pass_env != null {
+      $pass_env | split row ',' | each {|key| [--env ($key)=($env | get $key)]} | flatten
+    } else { [] })
     --workdir $path
     --user (id --user):(id --group)
-    --env PATH=/run/current-system/sw/bin:/bin
+    --env PATH=/bin:/run/current-system/sw/bin
     --env HOME=/home/flo
     --read-only
     --rootfs ($env.FILE_PWD)/assets/rootfs
