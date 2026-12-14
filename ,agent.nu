@@ -101,7 +101,7 @@ def "main run" [--pass-env: string] {
     --volume /etc/fonts:/etc/fonts:ro
     --volume /etc/static/fonts:/etc/static/fonts:ro
     --volume ($tmpdir):/tmp
-    --volume ($path):($path)
+    ...($folders | get $bucket | each {|path| [--volume ($home)/($path):($home)/($path)]} | flatten)
     --env SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
     --env NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
     # TODO: Share pnpm store locks
